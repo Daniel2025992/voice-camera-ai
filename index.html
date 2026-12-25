@@ -1,177 +1,54 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>מצלמה קסומה</title>
-<style>
-  body{margin:0;background:#10121a;color:#fff;font-family:system-ui,Arial,sans-serif;text-align:center}
-  h1{margin:12px;font-size:24px}
-  canvas{width:min(96vw,128vh);aspect-ratio:16/9;background:#000;border-radius:14px;touch-action:none;cursor:grab}
-  .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px}
-  button,input{font:inherit;padding:10px 16px;border-radius:10px;border:0}
-  button{background:#7c5cff;color:#fff;cursor:pointer}
-  input{width:min(60vw,320px)}
-  #status{min-height:24px;color:#9fe8b0}
-  p{color:#aab;margin:6px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>מצלמה קסומה 3D</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>✨ מצלמה קסומה</h1>
-<canvas id="c" width="1280" height="720"></canvas>
-<div class="bar">
-  <button id="start">▶ הפעל מצלמה</button>
-  <button id="mic">🎤 הפעל דיבור</button>
-  <button id="snap">📸 צלם</button>
-  <button id="clear">🗑 נקה</button>
-</div>
-<form class="bar" id="form">
-  <input id="text" placeholder="או כתוב כאן: טלפון אנדרואיד">
-  <button>הוסף</button>
-</form>
-<div id="status">לחץ על "הפעל מצלמה"</div>
-<p>נסה: "טלפון אנדרואיד" · "כובע" · "חתול גדול" · "ימינה" · "תגדיל" · "תמחק" · "נקה הכל" · "צלם"</p>
-<video id="v" playsinline muted hidden></video>
-<script>
-const $ = id => document.getElementById(id);
-const c = $('c'), g = c.getContext('2d'), v = $('v');
-let items = [], selected = null, listening = false, rec = null;
-const say = t => $('status').textContent = t;
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="scene"></canvas>
+  <div id="flash"></div>
 
-// words -> emoji. 'phone' is drawn by code.
-const WORDS = {
-  phone:['טלפון','פלאפון','נייד','אנדרואיד','סמארטפון'],
-  '🎩':['כובע'], '👑':['כתר'], '🕶️':['משקפיים','משקפי'], '🐱':['חתול'], '🐶':['כלב'],
-  '🦁':['אריה'], '🐘':['פיל'], '🦄':['חדקרן'], '🐉':['דרקון'], '🦖':['דינוזאור'],
-  '🚗':['מכונית','אוטו','רכב'], '✈️':['מטוס'], '🚀':['חללית','טיל'], '🏠':['בית'],
-  '🌳':['עץ'], '🌸':['פרח'], '☀️':['שמש'], '🌙':['ירח'], '⭐':['כוכב'], '🌈':['קשת'],
-  '❤️':['לב'], '🔥':['אש'], '⚽':['כדור','כדורגל'], '🎈':['בלון'], '🎁':['מתנה'],
-  '🍕':['פיצה'], '🍔':['המבורגר'], '🍦':['גלידה'], '🎂':['עוגה'], '🍎':['תפוח'],
-  '💻':['מחשב','לפטופ'], '🎮':['שלט','פלייסטיישן'], '🤖':['רובוט'], '👽':['חייזר'],
-  '🎸':['גיטרה'], '⌚':['שעון'], '🔑':['מפתח'], '💎':['יהלום'], '🕎':['חנוכיה','חנוכייה']
-};
+  <div id="start" class="overlay">
+    <h1>✨ מצלמה קסומה 3D</h1>
+    <p>תגיד מה אתה רוצה, והוא יופיע בתלת-ממד מעל המצלמה</p>
+    <button id="btnCam" class="big">▶ הפעל מצלמה</button>
+    <p id="fileWarn" hidden>צריך להפעיל דרך start.bat ולא בלחיצה כפולה על index.html</p>
+  </div>
 
-// a word, also without a leading ה/ו ("והכלב" -> "כלב")
-const forms = w => [w, w.replace(/^[הו]/,''), w.replace(/^וה/,'')];
-const has = (words, list) => words.some(w => forms(w).some(f => list.includes(f)));
+  <header>
+    <div id="status" data-kind="ok">לחץ "הפעל מצלמה" כדי להתחיל</div>
+    <span id="heard"></span>
+  </header>
 
-function command(raw){
-  const words = raw.replace(/[.,!?"]/g,' ').split(/\s+/).filter(Boolean);
-  if(!words.length) return;
-  const found = [];
-  for(const w of words)
-    for(const [kind,list] of Object.entries(WORDS))
-      if(forms(w).some(f => list.includes(f)) && !found.includes(kind)) found.push(kind);
+  <footer>
+    <div class="row">
+      <button id="btnMic">🎤 דבר</button>
+      <button id="btnSnap">📸 צלם</button>
+      <button id="btnUndo">↶ בטל</button>
+      <button id="btnClear">🗑 נקה</button>
+    </div>
+    <form id="form">
+      <input id="text" placeholder="או כתוב: טלפון אנדרואיד" autocomplete="off">
+      <button>הוסף</button>
+    </form>
+    <details>
+      <summary>מה אפשר להגיד</summary>
+      <ul>
+        <li><b>להוסיף:</b> טלפון אנדרואיד, כובע, כתר, משקפיים, חתול, כלב, מכונית, לב, כוכב, שמש, ירח, בלון, מתנה, עץ, חללית, פיצה, גלידה, כדור, רובוט, יהלום. אפשר להוסיף "גדול" או "קטן".</li>
+        <li><b>לשנות את האחרון:</b> ימינה, שמאלה, למעלה, למטה, קדימה, אחורה, תגדיל, תקטין, תסובב, אדום, כחול, ירוק, צהוב, ורוד, סגול, כתום</li>
+        <li><b>למחוק ולבטל:</b> תמחק, תמחק את הכובע, תבטל, נקה הכל</li>
+        <li><b>לצלם:</b> צלם</li>
+      </ul>
+      <p>עם העכבר: גרור להזזה · Shift+גרור או לחצן ימני לסיבוב · גלגלת לגודל · Delete למחיקה · Ctrl+Z לביטול</p>
+    </details>
+  </footer>
 
-  const big = has(words,['גדול','גדולה','ענק','ענקית']);
-  const small = has(words,['קטן','קטנה','קטנטן','קטנטנה']);
-  const wipe = has(words,['נקה','תנקה']) || (has(words,['תמחק','מחק','תוריד']) && has(words,['הכל','הכול']));
-
-  if(wipe){ items = []; selected = null; }
-  else if(has(words,['תמחק','מחק','תוריד','תעיף'])){
-    const t = found.length ? items.findLast(i => found.includes(i.kind)) : selected;
-    items = items.filter(i => i !== t); selected = items.at(-1) || null;
-  }
-  else if(found.length){
-    for(const kind of found){
-      selected = {kind, x:300 + (items.length*230)%700, y:360, s: big?1.7 : small?0.6 : 1};
-      items.push(selected);
-    }
-  }
-  else if(has(words,['צלם','תצלם'])) snap();
-  else if(selected){
-    if(big || has(words,['תגדיל','הגדל'])) selected.s *= 1.4;
-    else if(small || has(words,['תקטין','הקטן'])) selected.s /= 1.4;
-    else if(has(words,['ימינה'])) selected.x += 150;
-    else if(has(words,['שמאלה'])) selected.x -= 150;
-    else if(has(words,['למעלה'])) selected.y -= 120;
-    else if(has(words,['למטה'])) selected.y += 120;
-    else return say('עוד לא מכיר: ' + raw);
-    selected.x = Math.max(0,Math.min(c.width,selected.x));
-    selected.y = Math.max(0,Math.min(c.height,selected.y));
-    selected.s = Math.max(0.3,Math.min(4,selected.s));
-  }
-  else return say('עוד לא מכיר: ' + raw);
-  say('שמעתי: ' + raw);
-}
-
-function box(x,y,w,h,r,color){ g.fillStyle=color; g.beginPath(); g.roundRect(x,y,w,h,r); g.fill(); }
-
-function drawPhone(){
-  box(-110,-220,220,440,34,'#15161c');
-  const grad = g.createLinearGradient(0,-206,0,206);
-  grad.addColorStop(0,'#3b82f6'); grad.addColorStop(1,'#8b5cf6');
-  box(-98,-206,196,412,24,grad);
-  g.fillStyle='#000'; g.beginPath(); g.arc(0,-189,7,0,7); g.fill();
-  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle';
-  g.font='bold 52px system-ui';
-  g.fillText(new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}),0,-120);
-  ['📷','💬','🎵','🗺️','⚙️','🎮','📞','🌐','📁'].forEach((icon,i)=>{
-    const x = -60 + (i%3)*60, y = -20 + Math.floor(i/3)*68;
-    box(x-24,y-24,48,48,14,'#ffffffdd');
-    g.font='28px sans-serif'; g.fillText(icon,x,y+2);
-  });
-  box(-40,188,80,6,3,'#fff');
-}
-
-function draw(){
-  g.fillStyle='#000'; g.fillRect(0,0,c.width,c.height);
-  if(v.videoWidth){ // mirrored, cropped to fill
-    const k = Math.max(c.width/v.videoWidth, c.height/v.videoHeight);
-    const w = v.videoWidth*k, h = v.videoHeight*k;
-    g.save(); g.translate(c.width,0); g.scale(-1,1);
-    g.drawImage(v,(c.width-w)/2,(c.height-h)/2,w,h); g.restore();
-  }
-  for(const i of items){
-    g.save(); g.translate(i.x,i.y); g.scale(i.s,i.s);
-    if(i.kind==='phone') drawPhone();
-    else { g.font='180px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#000'; g.fillText(i.kind,0,0); }
-    g.restore();
-  }
-  requestAnimationFrame(draw);
-}
-draw();
-
-// drag with mouse or finger, wheel to resize
-const point = e => { const r = c.getBoundingClientRect();
-  return {x:(e.clientX-r.left)*c.width/r.width, y:(e.clientY-r.top)*c.height/r.height}; };
-let drag = null;
-c.onpointerdown = e => {
-  const p = point(e);
-  drag = items.findLast(i => Math.abs(p.x-i.x) < 115*i.s && Math.abs(p.y-i.y) < (i.kind==='phone'?220:110)*i.s);
-  if(drag){ selected = drag; c.setPointerCapture(e.pointerId); }
-};
-c.onpointermove = e => { if(drag) Object.assign(drag, point(e)); };
-c.onpointerup = c.onpointercancel = () => drag = null;
-c.onwheel = e => { if(selected){ e.preventDefault(); selected.s = Math.max(0.3,Math.min(4,selected.s*(e.deltaY<0?1.1:0.9))); } };
-
-$('start').onclick = async () => {
-  try{
-    v.srcObject = await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720}});
-    await v.play(); say('המצלמה פועלת. עכשיו אפשר להפעיל דיבור');
-  }catch(e){ say('לא הצלחתי לפתוח את המצלמה: ' + e.name); }
-};
-
-$('mic').onclick = () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR) return say('הדפדפן לא תומך בדיבור. פתח ב-Chrome או Edge');
-  if(listening){ listening=false; rec.stop(); $('mic').textContent='🎤 הפעל דיבור'; return say('הדיבור כבוי'); }
-  rec = new SR(); rec.lang='he-IL'; rec.continuous=true;
-  rec.onresult = e => { for(let i=e.resultIndex;i<e.results.length;i++)
-    if(e.results[i].isFinal) command(e.results[i][0].transcript); };
-  rec.onerror = e => { if(e.error!=='no-speech'){ listening=false; $('mic').textContent='🎤 הפעל דיבור'; say('שגיאת מיקרופון: '+e.error); } };
-  rec.onend = () => { if(listening) rec.start(); };
-  listening = true; rec.start();
-  $('mic').textContent='⏹ עצור דיבור'; say('מקשיב...');
-};
-
-function snap(){
-  const a = document.createElement('a');
-  a.href = c.toDataURL('image/png'); a.download = 'magic-camera.png'; a.click();
-}
-$('snap').onclick = snap;
-$('clear').onclick = () => { items=[]; selected=null; };
-$('form').onsubmit = e => { e.preventDefault(); command($('text').value); $('text').value=''; };
-</script>
+  <script>
+    if (location.protocol === 'file:') document.getElementById('fileWarn').hidden = false;
+  </script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
