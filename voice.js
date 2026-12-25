@@ -57,6 +57,8 @@ const WORDS = {
   undo: ['תבטל', 'בטל', 'ביטול'],
   snap: ['צלם', 'תצלם', 'תצלמי', 'צילום'],
   del: ['תמחק', 'מחק', 'תמחקי', 'מחקי', 'תוריד', 'הורד', 'תעיף', 'הסר', 'תסיר'],
+  head: ['ראש', 'פנים'],          // "על הראש" = on the head
+  offHead: ['מהראש', 'מהפנים'],   // "מהראש" = off the head
   grow: ['תגדיל', 'הגדל', 'תגדילי', 'הגדילי'],
   shrink: ['תקטין', 'הקטן', 'תקטיני', 'הקטיני'],
   bigWord: ['גדול', 'גדולה', 'ענק', 'ענקית', 'ענקי'],
@@ -103,16 +105,17 @@ export function parse(text) {
   const moving = move.some((x) => x !== 0);
   const big = has(WORDS.bigWord);
   const small = has(WORDS.smallWord);
+  const size = big ? 1.6 : small ? 0.6 : 1;
   const modify = has(WORDS.grow) || has(WORDS.shrink) || has(WORDS.rotate) || has(WORDS.paint);
   const firstKind = kinds[0] ?? null;
 
   if (has(WORDS.clear) || (has(WORDS.del) && has(WORDS.all))) return { type: 'clear' };
   if (has(WORDS.undo)) return { type: 'undo' };
   if (has(WORDS.snap)) return { type: 'snap' };
+  if (has(WORDS.offHead)) return { type: 'detach', kind: firstKind };
   if (has(WORDS.del)) return { type: 'delete', kind: firstKind };
-  if (kinds.length && !modify && !moving) {
-    return { type: 'add', kinds, color, size: big ? 1.6 : small ? 0.6 : 1 };
-  }
+  if (has(WORDS.head)) return { type: 'attach', kind: firstKind, kinds, color, size };
+  if (kinds.length && !modify && !moving) return { type: 'add', kinds, color, size };
   if (color !== null && (has(WORDS.paint) || !kinds.length)) return { type: 'color', kind: firstKind, color };
 
   const grow = has(WORDS.grow) || big;

@@ -1,0 +1,8 @@
+{
+  "name": "voice-camera-build",
+  "private": true,
+  "description": "Tools that build voice-camera.exe. Run from the repo root: node build/make-exe.mjs",
+  "dependencies": {
+    "postject": "1.0.0-alpha.6"
+  }
+}
