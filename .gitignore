@@ -1,0 +1,6 @@
+build/node_modules/
+build/win-node/
+build/sea-config.json
+build/sea-prep.blob
+*.exe
+voice-camera-linux

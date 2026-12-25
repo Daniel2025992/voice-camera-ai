@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>מצלמה קסומה 3D</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
 </head>
 <body>
   <video id="cam" playsinline muted autoplay></video>
@@ -13,9 +17,9 @@
 
   <div id="start" class="overlay">
     <h1>✨ מצלמה קסומה 3D</h1>
-    <p>תגיד מה אתה רוצה, והוא יופיע בתלת-ממד מעל המצלמה</p>
+    <p>תגיד מה אתה רוצה, והוא יופיע בתלת-ממד. כובע וכתר יושבים על הראש שלך</p>
     <button id="btnCam" class="big">▶ הפעל מצלמה</button>
-    <p id="fileWarn" hidden>צריך להפעיל דרך start.bat ולא בלחיצה כפולה על index.html</p>
+    <p id="fileWarn" hidden>צריך להפעיל דרך start.bat או voice-camera.exe, ולא בלחיצה כפולה על index.html</p>
   </div>
 
   <header>
@@ -31,24 +35,26 @@
       <button id="btnClear">🗑 נקה</button>
     </div>
     <form id="form">
-      <input id="text" placeholder="או כתוב: טלפון אנדרואיד" autocomplete="off">
+      <input id="text" placeholder="או כתוב: כובע, טלפון אנדרואיד" autocomplete="off">
       <button>הוסף</button>
     </form>
     <details>
       <summary>מה אפשר להגיד</summary>
       <ul>
-        <li><b>להוסיף:</b> טלפון אנדרואיד, כובע, כתר, משקפיים, חתול, כלב, מכונית, לב, כוכב, שמש, ירח, בלון, מתנה, עץ, חללית, פיצה, גלידה, כדור, רובוט, יהלום. אפשר להוסיף "גדול" או "קטן".</li>
+        <li><b>להוסיף:</b> כובע, כתר ומשקפיים (הם יושבים על הראש), וגם טלפון אנדרואיד, חתול, כלב, מכונית, לב, כוכב, שמש, ירח, בלון, מתנה, עץ, חללית, פיצה, גלידה, כדור, רובוט, יהלום. אפשר להוסיף "גדול" או "קטן".</li>
+        <li><b>על הראש:</b> "תשים על הראש", "תוריד מהראש"</li>
         <li><b>לשנות את האחרון:</b> ימינה, שמאלה, למעלה, למטה, קדימה, אחורה, תגדיל, תקטין, תסובב, אדום, כחול, ירוק, צהוב, ורוד, סגול, כתום</li>
         <li><b>למחוק ולבטל:</b> תמחק, תמחק את הכובע, תבטל, נקה הכל</li>
         <li><b>לצלם:</b> צלם</li>
       </ul>
-      <p>עם העכבר: גרור להזזה · Shift+גרור או לחצן ימני לסיבוב · גלגלת לגודל · Delete למחיקה · Ctrl+Z לביטול</p>
+      <p>עם העכבר: גרור להזזה (מורידה מהראש) · Shift+גרור או לחצן ימני לסיבוב · גלגלת לגודל · Delete למחיקה · Ctrl+Z לביטול</p>
     </details>
   </footer>
 
   <script>
     if (location.protocol === 'file:') document.getElementById('fileWarn').hidden = false;
   </script>
+  <script src="./vendor/mediapipe/face_mesh.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
